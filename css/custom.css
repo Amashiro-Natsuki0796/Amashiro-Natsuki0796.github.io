@@ -2,11 +2,10 @@
 
 /* 头像图片基本样式设置 */
 .avatar-img img {
-  /* 图片渲染优化 - 提高图像对比度和清晰度 */
-  image-rendering: -webkit-optimize-contrast;  /* Webkit内核浏览器优化对比度 */
-  image-rendering: crisp-edges;                /* 优化边缘清晰度 */
-  image-rendering: -moz-crisp-edges;           /* Firefox优化边缘清晰度 */
-  image-rendering: -o-crisp-edges;             /* Opera优化边缘清晰度 */
+  /* 图片渲染：头像是有细节的照片类图像，必须用平滑缩放。
+   * 之前设置的 crisp-edges / -webkit-optimize-contrast 会强制最近邻采样，
+   * 缩小显示时会产生明显锯齿，因此改为 auto（浏览器默认的双线性/双三次插值）。 */
+  image-rendering: auto;
   
   /* 3D变换优化 - 提高渲染性能 */
   -webkit-backface-visibility: hidden;         /* Webkit隐藏背面 */
@@ -370,7 +369,7 @@ html[data-theme="dark"] #aside-content .card-webinfo .webinfo .webinfo-item:nth-
     color: #81E6D9 !important;               /* 夜间模式最后更新时间 - 浅青色 */
 }
 
-/* 点赞按钮样式 */
+/* 心形按钮样式（点击触发烟花，不再累计点赞数） */
 .like-button {
   display: inline-block;
   cursor: pointer;
@@ -390,7 +389,7 @@ html[data-theme="dark"] #aside-content .card-webinfo .webinfo .webinfo-item:nth-
   color: #ff1493; /* 深粉色 */
 }
 
-/* 点赞按钮点击动效 */
+/* 心形按钮点击动效 */
 @keyframes likeClickAnimation {
   0% {
     transform: scale(1);
@@ -407,7 +406,7 @@ html[data-theme="dark"] #aside-content .card-webinfo .webinfo .webinfo-item:nth-
   animation: likeClickAnimation 0.6s ease;
 }
 
-/* 社交链接中的点赞图标样式 - 使用CSS绘制的心形 */
+/* 社交链接中的心形图标样式 - 使用CSS绘制 */
 .card-info-social-icons .social-icon[href="javascript:void(0);"] i,
 .card-info-social-icons .social-icon[href="javascript:void(0);"] svg {
   display: none; /* 隐藏原有的图标 */
@@ -464,16 +463,11 @@ html[data-theme="dark"] #aside-content .card-webinfo .webinfo .webinfo-item:nth-
   transform: rotate(45deg) scale(1.2);
 }
 
-/* 点赞状态 - 左侧半心形 */
+/* 点击状态 - 左侧半心形 */
 .card-info-social-icons .social-icon[href="javascript:void(0);"].liked::before,
-/* 点赞状态 - 右侧半心形 */
+/* 点击状态 - 右侧半心形 */
 .card-info-social-icons .social-icon[href="javascript:void(0);"].liked::after {
-  background: #ff1493; /* 点赞后的深粉色 */
-}
-
-.like-count {
-  margin-left: 5px;
-  font-weight: bold;
+  background: #ff1493; /* 点击时的深粉色 */
 }
 
 /* ==================== 最近文章项目透明化设置 ==================== */
@@ -699,6 +693,109 @@ html[data-theme="dark"] #article-container table tbody tr:nth-child(even) {
     background-color: rgba(30, 36, 44, 0.5) !important;     /* 夜间模式偶数行背景色 */
 }
 
+/* ==================== 作者卡片：字数（不可点击） ==================== */
+/* .site-data 是 table 布局，主题只给 > a 设了 table-cell，
+ * 新增的 .site-data-static 需要补齐同样规则，否则三列会错位 */
+.site-data > .site-data-static {
+    display: table-cell;
+    cursor: default;                                   /* 非链接，不显示手型 */
+    user-select: none;
+}
+
+.site-data > .site-data-static div {
+    transition: all .3s;
+}
+
+.site-data > .site-data-static .headline {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--font-color);
+    font-size: .95em;
+}
+
+.site-data > .site-data-static .length-num {
+    margin-top: -.45em;
+    color: var(--text-highlight-color);
+    font-size: 1.2em;
+}
+
+/* 悬停时不变色、无下划线，明确表示不可点击 */
+.site-data > .site-data-static:hover div {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ==================== 归档页时间线（全程用 border 绘制） ==================== */
+/* 背景：主题把竖线拆成两段不同机制绘制 ——
+ *   上半段 .article-sort-title::after（绝对定位色块）
+ *   下半段 .article-sort 的 border-left（边框）
+ * 色块与 border 在非整数 DPR / 页面缩放下取整规则不同，会错开 1~2px。
+ *
+ * 最终方案：两段都改用 border 绘制，且 border 位置完全重合。
+ * 关键几何（相对 #archive 的 padding box 左边缘记为 P）：
+ *   .article-sort-title  border-box left = P+10，margin-left:10
+ *   .article-sort        border-box left = P+10，margin-left:10
+ * 两者 border-box 左边缘相同，因此各自加上 2px 的 border-left 后，
+ * 两条边框落在完全相同的像素区间 [P+10, P+12]，视觉上就是一条连续的线。
+ * border 的取整方式在浏览器中始终一致，故任何 DPR 下都不会错位。
+ *
+ * 圆点同步校准：
+ *   .article-sort-item::before  left:-37px → 圆心 = P+11（无需改动）
+ *   标题加了 2px 边框后 padding box 右移 2px，
+ *   故 .article-sort-title::before 由 -9px 改为 -11px，圆心仍是 P+11。 */
+
+#archive .article-sort {
+    border-left: 2px solid #aadafa;                    /* 列表段：实线边框 */
+}
+
+#archive .article-sort::before {
+    display: none;                                     /* 不再叠加色块线 */
+}
+
+#archive .article-sort-title {
+    border-left: 2px solid #aadafa;                    /* 标题段：同一位置、同一机制的边框 */
+}
+
+#archive .article-sort-title::before {
+    left: -11px;                                       /* 补偿新增的 2px 边框，保持圆心不变 */
+}
+
+#archive .article-sort-title::after {
+    display: none;                                     /* 移除原来的色块线 */
+}
+
+/* 圆点浮在线条之上 */
+#archive .article-sort-title::before,
+#archive .article-sort-item::before {
+    z-index: 1;
+}
+
+/* ---------- 桌面端：线条加粗到 3px（移动端保持 2px 不变） ---------- */
+/* 加粗后两段边框仍然落在同一区间，保持贯通；
+ * 但边框变宽会让 padding box 右移，圆点需同步补偿 0.5px 维持居中：
+ *   线中心 = border-box left + 1.5px
+ *   标题圆心 = border-box left + B + left + 10
+ *   列表圆心 = border-box left + B + 20 + 10 + left + 6
+ * 代入 B=3 解得 left 分别为 -11.5px / -37.5px。 */
+@media screen and (min-width: 769px) {
+    #archive .article-sort {
+        border-left-width: 3px;
+    }
+
+    #archive .article-sort-title {
+        border-left-width: 3px;
+    }
+
+    #archive .article-sort-title::before {
+        left: -11.5px;
+    }
+
+    #archive .article-sort-item::before {
+        left: calc(-20px - 17px - 0.5px);
+    }
+}
+
 /* ==================== 页面布局样式 ==================== */
 
 /* 无顶图页面正文标题居中 */
@@ -722,24 +819,41 @@ iframe[src*="vimeo.com"] {
     height: auto;                                      /* 高度自适应 */
 }
 
-/* 移动端布局调整：让侧边栏内容优先显示 */
+/* 移动端布局调整
+ * 首页：侧边栏内容（博主信息、公告、最新文章、分类、归档、网站信息）优先显示
+ * 非首页：不再重复展示这些首页内容，直接显示对应页面自身的内容
+ * 注意：#content-inner 本身就是 .layout，不存在 #content-inner .layout 这一层
+ */
 @media screen and (max-width: 768px) {
-    /* 调整主页内容区域的布局方向 */
-    #content-inner .layout {
-        display: flex;
+    /* ---------- 首页：侧边栏前置 ---------- */
+    html[data-page-type="home"] #content-inner {
         flex-direction: column;
     }
-    
-    /* 将侧边栏内容（博主信息、公告、最新文章、分类、归档、网站信息等）移到前面 */
-    #aside-content {
+
+    html[data-page-type="home"] #aside-content {
         order: -1;
         width: 100%;
         margin-bottom: 20px;
     }
-    
-    /* 确保文章列表区域在侧边栏之后 */
-    #recent-posts {
+
+    html[data-page-type="home"] #recent-posts {
         order: 0;
+    }
+
+    /* ---------- 非首页：隐藏与首页重复的卡片 ---------- */
+    /* 侧边栏回到内容之后，让访客直接看到当前页面的内容。
+     * 卡片全部隐藏后该容器高度为 0，因此不再保留间距。 */
+    html:not([data-page-type="home"]) #aside-content {
+        order: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    /* 隐藏作者卡片、公告、最新文章、分类、标签、归档、网站信息等重复内容
+     * 保留 #card-toc（移动端目录按钮依赖它，且为悬浮定位） */
+    html:not([data-page-type="home"]) #aside-content > .card-widget:not(#card-toc),
+    html:not([data-page-type="home"]) #aside-content > .sticky_layout > .card-widget:not(#card-toc) {
+        display: none !important;
     }
 }
 
