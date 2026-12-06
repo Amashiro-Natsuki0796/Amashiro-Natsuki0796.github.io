@@ -166,6 +166,31 @@ html[data-theme="dark"] #page-header.page-bg::before {
   background: var(--flink-bg-color) !important;
 }
 
+/* ==================== 友链卡片边框（使用各站点主题色） ==================== */
+/* flink 标签会给每个站点输出 style="--flink-bg-color: <该站点 color>"，
+ * 因此直接复用该变量，让边框颜色跟随各站点自己的主题色。
+ *
+ * .flink-list-item 宽高由主题计算（calc(100%/3 - 15px)），
+ * 用 box-sizing: border-box 让边框计入尺寸，避免撑破布局换行。 */
+.flink-list-item {
+  box-sizing: border-box;
+  /* 有 --flink-bg-color 用站点色；未配置 color 的站点用中性灰兜底 */
+  border: 2px solid var(--flink-bg-color, #9aa4ad);
+}
+
+/* 悬停：保留站点色，叠加柔光提升识别度 */
+.flink-list-item:hover {
+  box-shadow: 0 0 0 1px var(--flink-bg-color, #9aa4ad);
+}
+
+/* 纯黑边框在深色背景上几乎不可见，单独提亮（仅显示层，不改配置） */
+.flink-list-item[style*="--flink-bg-color: #000000"],
+.flink-list-item[style*="--flink-bg-color: #000;"],
+.flink-list-item[style*="--flink-bg-color: black"],
+.flink-list-item[style*="--flink-bg-color: #000"] {
+  border-color: #6b7684;
+}
+
 /* ==================== 友链头像尺寸调整 ==================== */
 
 /* 调整友链页面中头像的大小 */
